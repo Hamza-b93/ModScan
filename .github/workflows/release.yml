@@ -65,6 +65,7 @@ jobs:
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: dist/ModScan-x86_64.flatpak
+          artifact-name: ModScan-x86_64.flatpak
           manifest-path: packaging/io.github.hamza_b93.ModScan.yml
 
       - name: Create GitHub Release
