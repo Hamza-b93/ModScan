@@ -47,6 +47,8 @@ jobs:
         run: |
           snap list lxd >/dev/null 2>&1 || sudo snap install lxd
           sudo lxd init --auto
+          sudo iptables -I FORWARD -i lxdbr0 -j ACCEPT
+          sudo iptables -I FORWARD -o lxdbr0 -j ACCEPT
           sudo usermod -aG lxd "$USER"
           snap list snapcraft >/dev/null 2>&1 || sudo snap install snapcraft --classic
           sg lxd -c "snapcraft pack"
