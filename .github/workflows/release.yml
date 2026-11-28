@@ -12,17 +12,17 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Bump version and push tag
         id: tag_version
-        uses: mathieudutour/github-tag-action@v6.2
+        uses: mathieudutour/github-tag-action@v7
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -44,11 +44,14 @@ jobs:
           sed -i "s/^version: .*/version: '${VERSION#v}'/" snap/snapcraft.yaml
 
       - name: Build Snap
-        id: snap
-        uses: snapcore/action-build@v1
-
-      - name: Stage Snap artifact
-        run: mv "${{ steps.snap.outputs.snap }}" dist/
+        run: |
+          snap list lxd >/dev/null 2>&1 || sudo snap install lxd
+          sudo lxd init --auto
+          sudo usermod -aG lxd "$USER"
+          snap list snapcraft >/dev/null 2>&1 || sudo snap install snapcraft --classic
+          sg lxd -c "snapcraft pack"
+          mkdir -p dist
+          mv ./*.snap dist/
 
       - name: Install Flatpak tooling
         run: |
@@ -56,10 +59,10 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder xvfb
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak install -y --system --noninteractive flathub \
-            org.freedesktop.Platform//24.08 \
-            org.freedesktop.Sdk//24.08 \
-            org.freedesktop.Sdk.Locale//24.08 \
-            org.freedesktop.Platform.GL.default//24.08
+            org.freedesktop.Platform//25.08 \
+            org.freedesktop.Sdk//25.08 \
+            org.freedesktop.Sdk.Locale//25.08 \
+            org.freedesktop.Platform.GL.default//25.08
 
       - name: Build Flatpak
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
@@ -70,7 +73,7 @@ jobs:
 
       - name: Create GitHub Release
         if: steps.tag_version.outputs.new_tag
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag_version.outputs.new_tag }}
           name: ${{ steps.tag_version.outputs.new_tag }}
